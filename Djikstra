@@ -1,0 +1,87 @@
+#include <bits/stdc++.h>
+using namespace std;
+
+// Graph: user -> list of (neighbor, weight)
+unordered_map<string, vector<pair<string, int>>> graph;
+
+// Add a directed connection u -> v with weight
+void addConnection(string u, string v, int weight) {
+    graph[u].push_back({v, weight});
+    if (graph.find(v) == graph.end()) graph[v] = {}; // ensure v exists in map
+}
+
+// Dijkstra's algorithm: find shortest distances from 'start'
+void suggestClosestConnections(string start) {
+    unordered_map<string, int> dist;
+    unordered_map<string, bool> visited;
+
+    // Initialize distances
+    for (auto &node : graph) dist[node.first] = INT_MAX;
+    dist[start] = 0;
+
+    // Min-heap (distance, user)
+    priority_queue<pair<int, string>, vector<pair<int, string>>, greater<>> pq;
+    pq.push({0, start});
+
+    while (!pq.empty()) {
+        auto [d, u] = pq.top();
+        pq.pop();
+
+        if (visited[u]) continue;
+        visited[u] = true;
+
+        for (auto &[v, w] : graph[u]) {
+            if (dist[v] > dist[u] + w) {
+                dist[v] = dist[u] + w;
+                pq.push({dist[v], v});
+            }
+        }
+    }
+
+    cout << "Closest connections from " << start << ":\n";
+    for (auto &p : dist) {
+        if (p.second == INT_MAX) cout << p.first << ": Unreachable\n";
+        else cout << p.first << ": " << p.second << "\n";
+    }
+}
+
+// BFS: check if there is a path from u to v
+void findMutualLink(string u, string v) {
+    unordered_map<string, bool> visited;
+    queue<string> q;
+
+    q.push(u);
+    visited[u] = true;
+
+    while (!q.empty()) {
+        string curr = q.front();
+        q.pop();
+
+        for (auto &[neighbor, _] : graph[curr]) {
+            if (neighbor == v) {
+                cout << "Mutual link found between " << u << " and " << v << "\n";
+                return;
+            }
+            if (!visited[neighbor]) {
+                visited[neighbor] = true;
+                q.push(neighbor);
+            }
+        }
+    }
+    cout << "No mutual link found between " << u << " and " << v << "\n";
+}
+
+int main() {
+    // Example network
+    addConnection("Alice", "Bob", 3);
+    addConnection("Bob", "Charlie", 2);
+    addConnection("Alice", "Charlie", 4);
+    addConnection("Charlie", "Dave", 1);
+    addConnection("Eve", "Alice", 4);
+
+    suggestClosestConnections("Alice");
+    cout << "\n";
+    findMutualLink("Alice", "Dave");
+
+    return 0;
+}
